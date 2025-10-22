@@ -1,0 +1,152 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Dashboard - Face Recognition Attendance System{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+    <!-- System Overview -->
+    <div class="card">
+        <h2 class="card-title">
+            <i class="fas fa-tachometer-alt"></i>
+            System Overview
+        </h2>
+        <div class="grid grid-2" style="gap: 1rem;">
+            <div style="text-align: center; padding: 1rem; background: rgba(0, 255, 136, 0.1); border-radius: 8px;">
+                <div style="font-size: 2rem; color: #00ff88; margin-bottom: 0.5rem;">{{ total_people }}</div>
+                <div style="color: #ccc;">Registered People</div>
+            </div>
+            <div style="text-align: center; padding: 1rem; background: rgba(116, 185, 255, 0.1); border-radius: 8px;">
+                <div style="font-size: 2rem; color: #74b9ff; margin-bottom: 0.5rem;">{{ total_attendance }}</div>
+                <div style="color: #ccc;">Total Attendance</div>
+            </div>
+            <div style="text-align: center; padding: 1rem; background: rgba(255, 206, 84, 0.1); border-radius: 8px;">
+                <div style="font-size: 2rem; color: #ffce54; margin-bottom: 0.5rem;">{{ today_attendance }}</div>
+                <div style="color: #ccc;">Today's Attendance</div>
+            </div>
+            <div style="text-align: center; padding: 1rem; background: rgba(255, 71, 87, 0.1); border-radius: 8px;">
+                <div style="font-size: 2rem; color: #ff4757; margin-bottom: 0.5rem;">{{ active_sessions }}</div>
+                <div style="color: #ccc;">Active Sessions</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card">
+        <h2 class="card-title">
+            <i class="fas fa-bolt"></i>
+            Quick Actions
+        </h2>
+        <div class="grid" style="gap: 1rem;">
+            <a href="{% url 'person_registration' %}" class="btn">
+                <i class="fas fa-user-plus"></i> Register New Person
+            </a>
+            <a href="{% url 'face_capture' %}" class="btn btn-secondary">
+                <i class="fas fa-camera"></i> Capture Face Images
+            </a>
+            <a href="{% url 'start_recognition' %}" class="btn">
+                <i class="fas fa-play"></i> Start Recognition
+            </a>
+            <a href="{% url 'extract_features' %}" class="btn btn-secondary">
+                <i class="fas fa-cogs"></i> Extract Features
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="card">
+    <h2 class="card-title">
+        <i class="fas fa-history"></i>
+        Recent Activity
+    </h2>
+    {% if recent_attendance %}
+        <div style="overflow-x: auto;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Person</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Confidence</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for attendance in recent_attendance %}
+                    <tr>
+                        <td>{{ attendance.person.name }}</td>
+                        <td>{{ attendance.timestamp|date:"M d, Y" }}</td>
+                        <td>{{ attendance.timestamp|time:"H:i:s" }}</td>
+                        <td>
+                            <span style="color: {% if attendance.confidence > 0.8 %}#00ff88{% elif attendance.confidence > 0.6 %}#ffce54{% else %}#ff4757{% endif %};">
+                                {{ attendance.confidence|floatformat:2 }}
+                            </span>
+                        </td>
+                        <td>
+                            <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; background: rgba(0, 255, 136, 0.2); color: #00ff88;">
+                                Present
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 2rem; color: #666;">
+            <i class="fas fa-inbox" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+            <p>No recent attendance records found.</p>
+            <a href="{% url 'start_recognition' %}" class="btn" style="margin-top: 1rem;">
+                Start Recognition Session
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<!-- System Status -->
+<div class="grid grid-2">
+    <div class="card">
+        <h2 class="card-title">
+            <i class="fas fa-database"></i>
+            Data Management
+        </h2>
+        <div class="grid" style="gap: 1rem;">
+            <a href="{% url 'attendance' %}" class="btn btn-secondary">
+                <i class="fas fa-list"></i> View All Attendance
+            </a>
+            <a href="{% url 'attendance_report' %}" class="btn btn-secondary">
+                <i class="fas fa-chart-bar"></i> Generate Reports
+            </a>
+            <button onclick="confirmClearData()" class="btn btn-danger">
+                <i class="fas fa-trash"></i> Clear All Data
+            </button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 class="card-title">
+            <i class="fas fa-info-circle"></i>
+            System Information
+        </h2>
+        <div style="color: #ccc; line-height: 1.6;">
+            <p><strong>Version:</strong> 1.0.0</p>
+            <p><strong>Face Recognition:</strong> Active</p>
+            <p><strong>Database:</strong> SQLite</p>
+            <p><strong>Last Updated:</strong> {{ last_updated|date:"M d, Y H:i" }}</p>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmClearData() {
+    if (confirm('Are you sure you want to clear all data? This action cannot be undone.')) {
+        window.location.href = "{% url 'clear_data' %}";
+    }
+}
+
+// Auto-refresh dashboard every 30 seconds
+setInterval(function() {
+    location.reload();
+}, 30000);
+</script>
+{% endblock %}

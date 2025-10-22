@@ -1,0 +1,590 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Face Recognition - Face Recognition Attendance System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .recognition-container {
+        position: relative;
+        background: #000;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 2px solid rgba(0, 255, 136, 0.3);
+        min-height: 400px;
+    }
+    
+    .recognition-feed {
+        width: 100%;
+        height: 400px;
+        object-fit: cover;
+        display: block;
+    }
+    
+    .recognition-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.3);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1rem;
+        pointer-events: none;
+    }
+    
+    .recognition-status {
+        background: rgba(0, 0, 0, 0.8);
+        padding: 1rem;
+        border-radius: 8px;
+        backdrop-filter: blur(10px);
+    }
+    
+    .recognition-controls {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        pointer-events: all;
+    }
+    
+    .control-btn {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .start-btn {
+        background: linear-gradient(45deg, #00ff88, #00cc6a);
+        color: #000;
+    }
+    
+    .stop-btn {
+        background: linear-gradient(45deg, #ff4757, #ff3742);
+        color: #fff;
+    }
+    
+    .control-btn:hover {
+        transform: scale(1.1);
+        box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+    }
+    
+    .control-btn:disabled {
+        background: #666;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+    
+    .detected-face {
+        position: absolute;
+        border: 2px solid #00ff88;
+        border-radius: 4px;
+        pointer-events: none;
+    }
+    
+    .face-label {
+        position: absolute;
+        bottom: -25px;
+        left: 0;
+        background: rgba(0, 255, 136, 0.9);
+        color: #000;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    
+    .session-info {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    
+    .info-card {
+        padding: 1rem;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 8px;
+        text-align: center;
+        border-left: 4px solid;
+    }
+    
+    .pulse {
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.5; }
+        100% { opacity: 1; }
+    }
+    
+    .live-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #ff4757;
+        font-weight: 600;
+    }
+    
+    .live-dot {
+        width: 8px;
+        height: 8px;
+        background: #ff4757;
+        border-radius: 50%;
+        animation: pulse 1s infinite;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+    <!-- Recognition Feed -->
+    <div class="card">
+        <h1 class="card-title">
+            <i class="fas fa-eye"></i>
+            Face Recognition
+            <span id="live-indicator" class="live-indicator" style="display: none;">
+                <span class="live-dot"></span>
+                LIVE
+            </span>
+        </h1>
+        
+        <div class="recognition-container" id="recognition-container">
+            <video id="video" class="recognition-feed" autoplay muted style="display: none;"></video>
+            <canvas id="canvas" class="recognition-feed" style="display: none;"></canvas>
+            
+            <div class="recognition-overlay">
+                <div class="recognition-status">
+                    <div id="status-text" style="color: #74b9ff; margin-bottom: 0.5rem;">
+                        <i class="fas fa-info-circle"></i> Ready to start recognition
+                    </div>
+                    <div id="detection-info" style="color: #ccc; font-size: 0.9rem;">
+                        Click start to begin face recognition session
+                    </div>
+                </div>
+                
+                <div class="recognition-controls">
+                    <button id="start-recognition" class="control-btn start-btn" title="Start Recognition">
+                        <i class="fas fa-play"></i>
+                    </button>
+                    <button id="stop-recognition" class="control-btn stop-btn" disabled title="Stop Recognition">
+                        <i class="fas fa-stop"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Session Settings -->
+        <div style="margin-top: 1rem;">
+            <h3 style="color: #00ff88; margin-bottom: 1rem;">
+                <i class="fas fa-cog"></i> Session Settings
+            </h3>
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label for="confidence-threshold" class="form-label">Confidence Threshold</label>
+                    <input type="range" id="confidence-threshold" min="0.5" max="0.95" step="0.05" value="0.8" class="form-control">
+                    <div style="color: #666; font-size: 0.9rem; margin-top: 0.25rem;">
+                        Current: <span id="confidence-value">0.8</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="detection-interval" class="form-label">Detection Interval (ms)</label>
+                    <input type="range" id="detection-interval" min="500" max="3000" step="100" value="1000" class="form-control">
+                    <div style="color: #666; font-size: 0.9rem; margin-top: 0.25rem;">
+                        Current: <span id="interval-value">1000</span>ms
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Session Information -->
+    <div class="card">
+        <h2 class="card-title">
+            <i class="fas fa-chart-line"></i>
+            Session Information
+        </h2>
+        
+        <div class="session-info">
+            <div class="info-card" style="border-color: #00ff88;">
+                <div style="font-size: 1.5rem; color: #00ff88; margin-bottom: 0.5rem;" id="session-duration">00:00:00</div>
+                <div style="color: #ccc;">Session Duration</div>
+            </div>
+            <div class="info-card" style="border-color: #74b9ff;">
+                <div style="font-size: 1.5rem; color: #74b9ff; margin-bottom: 0.5rem;" id="detections-count">0</div>
+                <div style="color: #ccc;">Total Detections</div>
+            </div>
+            <div class="info-card" style="border-color: #ffce54;">
+                <div style="font-size: 1.5rem; color: #ffce54; margin-bottom: 0.5rem;" id="unique-people">0</div>
+                <div style="color: #ccc;">Unique People</div>
+            </div>
+            <div class="info-card" style="border-color: #ff4757;">
+                <div style="font-size: 1.5rem; color: #ff4757; margin-bottom: 0.5rem;" id="avg-confidence">0.00</div>
+                <div style="color: #ccc;">Avg Confidence</div>
+            </div>
+        </div>
+        
+        <!-- Recent Detections -->
+        <div style="margin-top: 2rem;">
+            <h3 style="color: #00ff88; margin-bottom: 1rem;">
+                <i class="fas fa-history"></i> Recent Detections
+            </h3>
+            <div id="recent-detections" style="max-height: 300px; overflow-y: auto;">
+                <div style="text-align: center; padding: 2rem; color: #666;">
+                    <i class="fas fa-search" style="font-size: 2rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+                    <p>No detections yet. Start recognition to see results.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Current Session Status -->
+<div class="card">
+    <h2 class="card-title">
+        <i class="fas fa-users"></i>
+        Attendance Summary
+    </h2>
+    
+    <div id="attendance-summary">
+        <div style="text-align: center; padding: 2rem; color: #666;">
+            <i class="fas fa-clipboard-list" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+            <p>Start a recognition session to track attendance.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let video = document.getElementById('video');
+let canvas = document.getElementById('canvas');
+let ctx = canvas.getContext('2d');
+let stream = null;
+let recognitionActive = false;
+let sessionStartTime = null;
+let sessionTimer = null;
+let detectionInterval = null;
+let sessionStats = {
+    detections: 0,
+    uniquePeople: new Set(),
+    confidenceSum: 0,
+    recentDetections: []
+};
+
+// Control buttons
+document.getElementById('start-recognition').addEventListener('click', startRecognition);
+document.getElementById('stop-recognition').addEventListener('click', stopRecognition);
+
+// Settings
+document.getElementById('confidence-threshold').addEventListener('input', function() {
+    document.getElementById('confidence-value').textContent = this.value;
+});
+
+document.getElementById('detection-interval').addEventListener('input', function() {
+    document.getElementById('interval-value').textContent = this.value;
+});
+
+async function startRecognition() {
+    try {
+        // Start camera
+        stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+                width: { ideal: 640 }, 
+                height: { ideal: 480 },
+                facingMode: 'user'
+            } 
+        });
+        
+        video.srcObject = stream;
+        video.style.display = 'block';
+        
+        // Start session on server
+        const response = await fetch('{% url "start_recognition" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (!response.ok) {
+            throw new Error('Failed to start recognition session');
+        }
+        
+        recognitionActive = true;
+        sessionStartTime = Date.now();
+        
+        // Update UI
+        document.getElementById('start-recognition').disabled = true;
+        document.getElementById('stop-recognition').disabled = false;
+        document.getElementById('live-indicator').style.display = 'inline-flex';
+        
+        updateStatus('Recognition session started', 'success');
+        
+        // Start timers
+        startSessionTimer();
+        startDetectionLoop();
+        
+    } catch (error) {
+        console.error('Error starting recognition:', error);
+        updateStatus('Error starting recognition session', 'error');
+    }
+}
+
+async function stopRecognition() {
+    try {
+        // Stop camera
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+            video.srcObject = null;
+            video.style.display = 'none';
+        }
+        
+        // Stop session on server
+        const response = await fetch('{% url "stop_recognition" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        recognitionActive = false;
+        
+        // Clear timers
+        if (sessionTimer) clearInterval(sessionTimer);
+        if (detectionInterval) clearInterval(detectionInterval);
+        
+        // Update UI
+        document.getElementById('start-recognition').disabled = false;
+        document.getElementById('stop-recognition').disabled = true;
+        document.getElementById('live-indicator').style.display = 'none';
+        
+        updateStatus('Recognition session stopped', 'info');
+        
+        // Show session summary
+        showSessionSummary();
+        
+    } catch (error) {
+        console.error('Error stopping recognition:', error);
+        updateStatus('Error stopping recognition session', 'error');
+    }
+}
+
+function startSessionTimer() {
+    sessionTimer = setInterval(() => {
+        if (sessionStartTime) {
+            const elapsed = Date.now() - sessionStartTime;
+            const hours = Math.floor(elapsed / 3600000);
+            const minutes = Math.floor((elapsed % 3600000) / 60000);
+            const seconds = Math.floor((elapsed % 60000) / 1000);
+            
+            document.getElementById('session-duration').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+    }, 1000);
+}
+
+function startDetectionLoop() {
+    const interval = parseInt(document.getElementById('detection-interval').value);
+    
+    detectionInterval = setInterval(async () => {
+        if (recognitionActive && video.videoWidth > 0) {
+            await performDetection();
+        }
+    }, interval);
+}
+
+async function performDetection() {
+    try {
+        // Set canvas size
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        
+        // Draw video frame
+        ctx.drawImage(video, 0, 0);
+        
+        // Convert to blob and send for recognition
+        canvas.toBlob(async (blob) => {
+            const formData = new FormData();
+            formData.append('image', blob, 'frame.jpg');
+            formData.append('confidence_threshold', document.getElementById('confidence-threshold').value);
+            
+            const response = await fetch('{% url "recognition_status" %}', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                processDetectionResult(data);
+            }
+        }, 'image/jpeg', 0.8);
+        
+    } catch (error) {
+        console.error('Detection error:', error);
+    }
+}
+
+function processDetectionResult(data) {
+    if (data.detections && data.detections.length > 0) {
+        data.detections.forEach(detection => {
+            sessionStats.detections++;
+            sessionStats.uniquePeople.add(detection.person_name);
+            sessionStats.confidenceSum += detection.confidence;
+            
+            // Add to recent detections
+            sessionStats.recentDetections.unshift({
+                name: detection.person_name,
+                confidence: detection.confidence,
+                timestamp: new Date()
+            });
+            
+            // Keep only last 10 detections
+            if (sessionStats.recentDetections.length > 10) {
+                sessionStats.recentDetections.pop();
+            }
+        });
+        
+        updateSessionStats();
+        updateRecentDetections();
+        updateDetectionInfo(`Detected: ${data.detections.map(d => d.person_name).join(', ')}`);
+    } else {
+        updateDetectionInfo('Scanning for faces...');
+    }
+}
+
+function updateSessionStats() {
+    document.getElementById('detections-count').textContent = sessionStats.detections;
+    document.getElementById('unique-people').textContent = sessionStats.uniquePeople.size;
+    
+    const avgConfidence = sessionStats.detections > 0 ? 
+        (sessionStats.confidenceSum / sessionStats.detections) : 0;
+    document.getElementById('avg-confidence').textContent = avgConfidence.toFixed(2);
+}
+
+function updateRecentDetections() {
+    const container = document.getElementById('recent-detections');
+    
+    if (sessionStats.recentDetections.length === 0) {
+        container.innerHTML = `
+            <div style="text-align: center; padding: 2rem; color: #666;">
+                <i class="fas fa-search" style="font-size: 2rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+                <p>No detections yet. Start recognition to see results.</p>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = sessionStats.recentDetections.map(detection => `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; margin-bottom: 0.5rem; background: rgba(255, 255, 255, 0.05); border-radius: 8px; border-left: 4px solid #00ff88;">
+            <div>
+                <div style="font-weight: 600; color: #00ff88;">${detection.name}</div>
+                <div style="font-size: 0.8rem; color: #666;">${detection.timestamp.toLocaleTimeString()}</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="color: ${detection.confidence > 0.8 ? '#00ff88' : detection.confidence > 0.6 ? '#ffce54' : '#ff4757'}; font-weight: 600;">
+                    ${(detection.confidence * 100).toFixed(1)}%
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function updateStatus(message, type = 'info') {
+    const statusText = document.getElementById('status-text');
+    const colors = {
+        success: '#00ff88',
+        error: '#ff4757',
+        info: '#74b9ff'
+    };
+    
+    const icons = {
+        success: 'fas fa-check-circle',
+        error: 'fas fa-exclamation-circle',
+        info: 'fas fa-info-circle'
+    };
+    
+    statusText.style.color = colors[type];
+    statusText.innerHTML = `<i class="${icons[type]}"></i> ${message}`;
+}
+
+function updateDetectionInfo(message) {
+    document.getElementById('detection-info').textContent = message;
+}
+
+function showSessionSummary() {
+    const summary = document.getElementById('attendance-summary');
+    
+    if (sessionStats.uniquePeople.size === 0) {
+        summary.innerHTML = `
+            <div style="text-align: center; padding: 2rem; color: #666;">
+                <i class="fas fa-clipboard-list" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+                <p>No attendance recorded in this session.</p>
+            </div>
+        `;
+        return;
+    }
+    
+    const peopleList = Array.from(sessionStats.uniquePeople).map(name => `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; margin-bottom: 0.5rem; background: rgba(255, 255, 255, 0.05); border-radius: 8px;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(45deg, #00ff88, #00cc6a); display: flex; align-items: center; justify-content: center; color: #000; font-weight: bold;">
+                    ${name.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                    <div style="font-weight: 600;">${name}</div>
+                    <div style="font-size: 0.8rem; color: #666;">Present</div>
+                </div>
+            </div>
+            <div>
+                <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; background: rgba(0, 255, 136, 0.2); color: #00ff88;">
+                    <i class="fas fa-check"></i> Recorded
+                </span>
+            </div>
+        </div>
+    `).join('');
+    
+    summary.innerHTML = `
+        <div style="margin-bottom: 1rem;">
+            <h3 style="color: #00ff88; margin-bottom: 1rem;">Session Complete</h3>
+            <div class="grid grid-3" style="margin-bottom: 2rem;">
+                <div style="text-align: center; padding: 1rem; background: rgba(0, 255, 136, 0.1); border-radius: 8px;">
+                    <div style="font-size: 1.5rem; color: #00ff88; margin-bottom: 0.5rem;">${sessionStats.uniquePeople.size}</div>
+                    <div style="color: #ccc;">People Present</div>
+                </div>
+                <div style="text-align: center; padding: 1rem; background: rgba(116, 185, 255, 0.1); border-radius: 8px;">
+                    <div style="font-size: 1.5rem; color: #74b9ff; margin-bottom: 0.5rem;">${sessionStats.detections}</div>
+                    <div style="color: #ccc;">Total Detections</div>
+                </div>
+                <div style="text-align: center; padding: 1rem; background: rgba(255, 206, 84, 0.1); border-radius: 8px;">
+                    <div style="font-size: 1.5rem; color: #ffce54; margin-bottom: 0.5rem;">${sessionStats.detections > 0 ? ((sessionStats.confidenceSum / sessionStats.detections) * 100).toFixed(1) : 0}%</div>
+                    <div style="color: #ccc;">Avg Confidence</div>
+                </div>
+            </div>
+        </div>
+        ${peopleList}
+    `;
+}
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', function() {
+    if (recognitionActive) {
+        stopRecognition();
+    }
+});
+</script>
+{% endblock %}

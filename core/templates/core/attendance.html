@@ -1,0 +1,218 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Attendance Records - Face Recognition Attendance System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="card-title">
+        <i class="fas fa-calendar-check"></i>
+        Attendance Records
+    </h1>
+    
+    <!-- Filter Form -->
+    <form method="get" style="margin-bottom: 2rem;">
+        <div class="grid grid-3">
+            <div class="form-group">
+                <label for="start_date" class="form-label">Start Date</label>
+                <input type="date" id="start_date" name="start_date" class="form-control" value="{{ start_date }}">
+            </div>
+            <div class="form-group">
+                <label for="end_date" class="form-label">End Date</label>
+                <input type="date" id="end_date" name="end_date" class="form-control" value="{{ end_date }}">
+            </div>
+            <div class="form-group">
+                <label for="person" class="form-label">Person</label>
+                <select id="person" name="person" class="form-control">
+                    <option value="">All People</option>
+                    {% for p in people %}
+                        <option value="{{ p.id }}" {% if p.id|stringformat:"s" == selected_person %}selected{% endif %}>
+                            {{ p.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div style="margin-top: 1rem;">
+            <button type="submit" class="btn">
+                <i class="fas fa-filter"></i> Filter Records
+            </button>
+            <a href="{% url 'attendance' %}" class="btn btn-secondary">
+                <i class="fas fa-times"></i> Clear Filters
+            </a>
+        </div>
+    </form>
+
+    <!-- Summary Statistics -->
+    {% if attendance_records %}
+    <div class="grid grid-3" style="margin-bottom: 2rem;">
+        <div style="text-align: center; padding: 1rem; background: rgba(0, 255, 136, 0.1); border-radius: 8px;">
+            <div style="font-size: 1.5rem; color: #00ff88; margin-bottom: 0.5rem;">{{ total_records }}</div>
+            <div style="color: #ccc;">Total Records</div>
+        </div>
+        <div style="text-align: center; padding: 1rem; background: rgba(116, 185, 255, 0.1); border-radius: 8px;">
+            <div style="font-size: 1.5rem; color: #74b9ff; margin-bottom: 0.5rem;">{{ unique_people }}</div>
+            <div style="color: #ccc;">Unique People</div>
+        </div>
+        <div style="text-align: center; padding: 1rem; background: rgba(255, 206, 84, 0.1); border-radius: 8px;">
+            <div style="font-size: 1.5rem; color: #ffce54; margin-bottom: 0.5rem;">{{ avg_confidence|floatformat:2 }}</div>
+            <div style="color: #ccc;">Avg Confidence</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Attendance Table -->
+    {% if attendance_records %}
+        <div style="overflow-x: auto;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>
+                            <a href="?{% if request.GET.start_date %}start_date={{ request.GET.start_date }}&{% endif %}{% if request.GET.end_date %}end_date={{ request.GET.end_date }}&{% endif %}{% if request.GET.person %}person={{ request.GET.person }}&{% endif %}sort=person{% if sort_by == 'person' and sort_order == 'asc' %}&order=desc{% else %}&order=asc{% endif %}" 
+               style="color: inherit; text-decoration: none;">
+                                Person
+                                {% if sort_by == 'person' %}
+                                    <i class="fas fa-sort-{% if sort_order == 'asc' %}up{% else %}down{% endif %}"></i>
+                                {% endif %}
+                            </a>
+                        </th>
+                        <th>
+                            <a href="?{% if request.GET.start_date %}start_date={{ request.GET.start_date }}&{% endif %}{% if request.GET.end_date %}end_date={{ request.GET.end_date }}&{% endif %}{% if request.GET.person %}person={{ request.GET.person }}&{% endif %}sort=timestamp{% if sort_by == 'timestamp' and sort_order == 'asc' %}&order=desc{% else %}&order=asc{% endif %}" 
+               style="color: inherit; text-decoration: none;">
+                                Date & Time
+                                {% if sort_by == 'timestamp' %}
+                                    <i class="fas fa-sort-{% if sort_order == 'asc' %}up{% else %}down{% endif %}"></i>
+                                {% endif %}
+                            </a>
+                        </th>
+                        <th>
+                            <a href="?{% if request.GET.start_date %}start_date={{ request.GET.start_date }}&{% endif %}{% if request.GET.end_date %}end_date={{ request.GET.end_date }}&{% endif %}{% if request.GET.person %}person={{ request.GET.person }}&{% endif %}sort=confidence{% if sort_by == 'confidence' and sort_order == 'asc' %}&order=desc{% else %}&order=asc{% endif %}" 
+               style="color: inherit; text-decoration: none;">
+                                Confidence
+                                {% if sort_by == 'confidence' %}
+                                    <i class="fas fa-sort-{% if sort_order == 'asc' %}up{% else %}down{% endif %}"></i>
+                                {% endif %}
+                            </a>
+                        </th>
+                        <th>Session</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in attendance_records %}
+                    <tr>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(45deg, #00ff88, #00cc6a); display: flex; align-items: center; justify-content: center; color: #000; font-weight: bold;">
+                                    {{ record.person.name|first|upper }}
+                                </div>
+                                <div>
+                                    <div style="font-weight: 600;">{{ record.person.name }}</div>
+                                    <div style="font-size: 0.8rem; color: #666;">ID: {{ record.person.person_id }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>{{ record.timestamp|date:"M d, Y" }}</div>
+                            <div style="font-size: 0.9rem; color: #00ff88;">{{ record.timestamp|time:"H:i:s" }}</div>
+                        </td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="width: 60px; height: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 3px; overflow: hidden;">
+                                    <div style="width: {{ record.confidence|floatformat:0 }}%; height: 100%; background: {% if record.confidence > 0.8 %}#00ff88{% elif record.confidence > 0.6 %}#ffce54{% else %}#ff4757{% endif %}; border-radius: 3px;"></div>
+                                </div>
+                                <span style="color: {% if record.confidence > 0.8 %}#00ff88{% elif record.confidence > 0.6 %}#ffce54{% else %}#ff4757{% endif %}; font-weight: 600;">
+                                    {{ record.confidence|floatformat:2 }}
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            {% if record.session %}
+                                <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; background: rgba(116, 185, 255, 0.2); color: #74b9ff;">
+                                    Session {{ record.session.id }}
+                                </span>
+                            {% else %}
+                                <span style="color: #666;">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; background: rgba(0, 255, 136, 0.2); color: #00ff88;">
+                                <i class="fas fa-check-circle"></i> Present
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <div style="display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 2rem;">
+            {% if page_obj.has_previous %}
+                <a href="?{% if request.GET.start_date %}start_date={{ request.GET.start_date }}&{% endif %}{% if request.GET.end_date %}end_date={{ request.GET.end_date }}&{% endif %}{% if request.GET.person %}person={{ request.GET.person }}&{% endif %}page=1" class="btn btn-secondary">
+                    <i class="fas fa-angle-double-left"></i>
+                </a>
+                <a href="?{% if request.GET.start_date %}start_date={{ request.GET.start_date }}&{% endif %}{% if request.GET.end_date %}end_date={{ request.GET.end_date }}&{% endif %}{% if request.GET.person %}person={{ request.GET.person }}&{% endif %}page={{ page_obj.previous_page_number }}" class="btn btn-secondary">
+                    <i class="fas fa-angle-left"></i>
+                </a>
+            {% endif %}
+
+            <span style="color: #ccc;">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+                <a href="?{% if request.GET.start_date %}start_date={{ request.GET.start_date }}&{% endif %}{% if request.GET.end_date %}end_date={{ request.GET.end_date }}&{% endif %}{% if request.GET.person %}person={{ request.GET.person }}&{% endif %}page={{ page_obj.next_page_number }}" class="btn btn-secondary">
+                    <i class="fas fa-angle-right"></i>
+                </a>
+                <a href="?{% if request.GET.start_date %}start_date={{ request.GET.start_date }}&{% endif %}{% if request.GET.end_date %}end_date={{ request.GET.end_date }}&{% endif %}{% if request.GET.person %}person={{ request.GET.person }}&{% endif %}page={{ page_obj.paginator.num_pages }}" class="btn btn-secondary">
+                    <i class="fas fa-angle-double-right"></i>
+                </a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    {% else %}
+        <div style="text-align: center; padding: 3rem; color: #666;">
+            <i class="fas fa-calendar-times" style="font-size: 4rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+            <h3 style="margin-bottom: 1rem;">No Attendance Records Found</h3>
+            <p style="margin-bottom: 2rem;">
+                {% if request.GET.start_date or request.GET.end_date or request.GET.person %}
+                    No records match your current filters. Try adjusting the date range or person selection.
+                {% else %}
+                    Start by running a recognition session to capture attendance data.
+                {% endif %}
+            </p>
+            <div>
+                <a href="{% url 'start_recognition' %}" class="btn">
+                    <i class="fas fa-play"></i> Start Recognition Session
+                </a>
+                {% if request.GET.start_date or request.GET.end_date or request.GET.person %}
+                    <a href="{% url 'attendance' %}" class="btn btn-secondary" style="margin-left: 1rem;">
+                        <i class="fas fa-times"></i> Clear Filters
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+// Set default dates if not provided
+document.addEventListener('DOMContentLoaded', function() {
+    const startDate = document.getElementById('start_date');
+    const endDate = document.getElementById('end_date');
+    
+    if (!startDate.value) {
+        const today = new Date();
+        const lastWeek = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+        startDate.value = lastWeek.toISOString().split('T')[0];
+    }
+    
+    if (!endDate.value) {
+        const today = new Date();
+        endDate.value = today.toISOString().split('T')[0];
+    }
+});
+</script>
+{% endblock %}

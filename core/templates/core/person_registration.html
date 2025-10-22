@@ -1,0 +1,209 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Person Registration - Face Recognition Attendance System{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+    <!-- Registration Form -->
+    <div class="card">
+        <h1 class="card-title">
+            <i class="fas fa-user-plus"></i>
+            Register New Person
+        </h1>
+        
+        <form method="post" style="margin-bottom: 2rem;">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="name" class="form-label">Full Name</label>
+                <input type="text" id="name" name="name" class="form-control" required 
+                       placeholder="Enter full name" value="{{ form.name.value|default:'' }}">
+                {% if form.name.errors %}
+                    <div style="color: #ff4757; font-size: 0.9rem; margin-top: 0.5rem;">
+                        {{ form.name.errors.0 }}
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label for="person_id" class="form-label">Person ID</label>
+                <input type="text" id="person_id" name="person_id" class="form-control" required 
+                       placeholder="Enter unique person ID" value="{{ form.person_id.value|default:'' }}">
+                {% if form.person_id.errors %}
+                    <div style="color: #ff4757; font-size: 0.9rem; margin-top: 0.5rem;">
+                        {{ form.person_id.errors.0 }}
+                    </div>
+                {% endif %}
+                <div style="color: #666; font-size: 0.9rem; margin-top: 0.5rem;">
+                    This should be a unique identifier (e.g., employee ID, student ID)
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="email" class="form-label">Email (Optional)</label>
+                <input type="email" id="email" name="email" class="form-control" 
+                       placeholder="Enter email address" value="{{ form.email.value|default:'' }}">
+                {% if form.email.errors %}
+                    <div style="color: #ff4757; font-size: 0.9rem; margin-top: 0.5rem;">
+                        {{ form.email.errors.0 }}
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label for="department" class="form-label">Department (Optional)</label>
+                <input type="text" id="department" name="department" class="form-control" 
+                       placeholder="Enter department" value="{{ form.department.value|default:'' }}">
+                {% if form.department.errors %}
+                    <div style="color: #ff4757; font-size: 0.9rem; margin-top: 0.5rem;">
+                        {{ form.department.errors.0 }}
+                    </div>
+                {% endif %}
+            </div>
+            
+            <button type="submit" class="btn">
+                <i class="fas fa-save"></i> Register Person
+            </button>
+            <a href="{% url 'index' %}" class="btn btn-secondary" style="margin-left: 1rem;">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </form>
+        
+        <div style="padding: 1rem; background: rgba(116, 185, 255, 0.1); border-radius: 8px; border-left: 4px solid #74b9ff;">
+            <h4 style="color: #74b9ff; margin-bottom: 0.5rem;">
+                <i class="fas fa-info-circle"></i> Next Steps
+            </h4>
+            <p style="color: #ccc; margin-bottom: 0;">
+                After registering a person, you'll need to capture their face images using the 
+                <a href="{% url 'face_capture' %}" style="color: #00ff88;">Face Capture</a> feature 
+                to enable face recognition.
+            </p>
+        </div>
+    </div>
+    
+    <!-- Registered People List -->
+    <div class="card">
+        <h2 class="card-title">
+            <i class="fas fa-users"></i>
+            Registered People ({{ people.count }})
+        </h2>
+        
+        {% if people %}
+            <div style="max-height: 500px; overflow-y: auto;">
+                {% for person in people %}
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; margin-bottom: 0.5rem; background: rgba(255, 255, 255, 0.05); border-radius: 8px; border-left: 4px solid {% if person.faceimage_set.exists %}#00ff88{% else %}#ff4757{% endif %};">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div style="width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(45deg, #00ff88, #00cc6a); display: flex; align-items: center; justify-content: center; color: #000; font-weight: bold; font-size: 1.2rem;">
+                            {{ person.name|first|upper }}
+                        </div>
+                        <div>
+                            <div style="font-weight: 600; margin-bottom: 0.25rem;">{{ person.name }}</div>
+                            <div style="font-size: 0.9rem; color: #666;">ID: {{ person.person_id }}</div>
+                            {% if person.department %}
+                                <div style="font-size: 0.8rem; color: #00ff88;">{{ person.department }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="margin-bottom: 0.5rem;">
+                            {% if person.faceimage_set.exists %}
+                                <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; background: rgba(0, 255, 136, 0.2); color: #00ff88;">
+                                    <i class="fas fa-check"></i> {{ person.faceimage_set.count }} Images
+                                </span>
+                            {% else %}
+                                <span style="padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; background: rgba(255, 71, 87, 0.2); color: #ff4757;">
+                                    <i class="fas fa-exclamation"></i> No Images
+                                </span>
+                            {% endif %}
+                        </div>
+                        <div style="font-size: 0.8rem; color: #666;">
+                            Registered: {{ person.created_at|date:"M d, Y" }}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, 0.1);">
+                <a href="{% url 'face_capture' %}" class="btn">
+                    <i class="fas fa-camera"></i> Capture Face Images
+                </a>
+                <a href="{% url 'extract_features' %}" class="btn btn-secondary" style="margin-left: 1rem;">
+                    <i class="fas fa-cogs"></i> Extract Features
+                </a>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 2rem; color: #666;">
+                <i class="fas fa-user-slash" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+                <p>No people registered yet.</p>
+                <p style="font-size: 0.9rem;">Register your first person using the form on the left.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Statistics -->
+{% if people %}
+<div class="card">
+    <h2 class="card-title">
+        <i class="fas fa-chart-pie"></i>
+        Registration Statistics
+    </h2>
+    
+    <div class="grid grid-3">
+        <div style="text-align: center; padding: 1rem; background: rgba(0, 255, 136, 0.1); border-radius: 8px;">
+            <div style="font-size: 2rem; color: #00ff88; margin-bottom: 0.5rem;">{{ people_with_images }}</div>
+            <div style="color: #ccc;">With Face Images</div>
+        </div>
+        <div style="text-align: center; padding: 1rem; background: rgba(255, 71, 87, 0.1); border-radius: 8px;">
+            <div style="font-size: 2rem; color: #ff4757; margin-bottom: 0.5rem;">{{ people_without_images }}</div>
+            <div style="color: #ccc;">Without Images</div>
+        </div>
+        <div style="text-align: center; padding: 1rem; background: rgba(116, 185, 255, 0.1); border-radius: 8px;">
+            <div style="font-size: 2rem; color: #74b9ff; margin-bottom: 0.5rem;">{{ total_face_images }}</div>
+            <div style="color: #ccc;">Total Face Images</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+// Auto-generate person ID based on name
+document.getElementById('name').addEventListener('input', function() {
+    const name = this.value.trim();
+    const personIdField = document.getElementById('person_id');
+    
+    if (name && !personIdField.value) {
+        // Generate ID from name (remove spaces, convert to lowercase)
+        const generatedId = name.toLowerCase().replace(/\s+/g, '');
+        personIdField.value = generatedId;
+    }
+});
+
+// Form validation
+document.querySelector('form').addEventListener('submit', function(e) {
+    const name = document.getElementById('name').value.trim();
+    const personId = document.getElementById('person_id').value.trim();
+    
+    if (!name) {
+        e.preventDefault();
+        alert('Please enter a name.');
+        document.getElementById('name').focus();
+        return;
+    }
+    
+    if (!personId) {
+        e.preventDefault();
+        alert('Please enter a person ID.');
+        document.getElementById('person_id').focus();
+        return;
+    }
+    
+    if (personId.length < 3) {
+        e.preventDefault();
+        alert('Person ID must be at least 3 characters long.');
+        document.getElementById('person_id').focus();
+        return;
+    }
+});
+</script>
+{% endblock %}
