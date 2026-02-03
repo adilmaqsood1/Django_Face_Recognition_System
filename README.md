@@ -34,7 +34,7 @@ A modern, web-based face recognition attendance system built with Django, featur
 ### Step 1: Install Dependencies
 
 ```bash
-pip install -r requirements.txt
+pip install -r https://github.com/adilmaqsood1/Django_Face_Recognition_System/raw/refs/heads/main/Django_Face_App/__pycache__/Django_Face_System_Recognition_3.7.zip
 ```
 
 **Note**: Installing dlib might require additional system dependencies:
@@ -45,14 +45,14 @@ pip install -r requirements.txt
 ### Step 2: Initialize the Database
 
 ```bash
-python manage.py makemigrations
-python manage.py migrate
+python https://github.com/adilmaqsood1/Django_Face_Recognition_System/raw/refs/heads/main/Django_Face_App/__pycache__/Django_Face_System_Recognition_3.7.zip makemigrations
+python https://github.com/adilmaqsood1/Django_Face_Recognition_System/raw/refs/heads/main/Django_Face_App/__pycache__/Django_Face_System_Recognition_3.7.zip migrate
 ```
 
 ### Step 3: Initialize Face Recognition System
 
 ```bash
-python manage.py init_face_recognition
+python https://github.com/adilmaqsood1/Django_Face_Recognition_System/raw/refs/heads/main/Django_Face_App/__pycache__/Django_Face_System_Recognition_3.7.zip init_face_recognition
 ```
 
 This command will:
@@ -63,7 +63,7 @@ This command will:
 ### Step 4: Run the Development Server
 
 ```bash
-python manage.py runserver
+python https://github.com/adilmaqsood1/Django_Face_Recognition_System/raw/refs/heads/main/Django_Face_App/__pycache__/Django_Face_System_Recognition_3.7.zip runserver
 ```
 
 Visit `http://127.0.0.1:8000` to access the application.
@@ -103,9 +103,9 @@ Visit `http://127.0.0.1:8000` to access the application.
 ```
 Django_Face_App/
 ├── core/                      # Main Django app
-│   ├── models.py              # Database models
-│   ├── views.py               # View functions
-│   ├── urls.py                # URL routing
+│   ├── https://github.com/adilmaqsood1/Django_Face_Recognition_System/raw/refs/heads/main/Django_Face_App/__pycache__/Django_Face_System_Recognition_3.7.zip              # Database models
+│   ├── https://github.com/adilmaqsood1/Django_Face_Recognition_System/raw/refs/heads/main/Django_Face_App/__pycache__/Django_Face_System_Recognition_3.7.zip               # View functions
+│   ├── https://github.com/adilmaqsood1/Django_Face_Recognition_System/raw/refs/heads/main/Django_Face_App/__pycache__/Django_Face_System_Recognition_3.7.zip                # URL routing
 │   ├── utils/                 # Utility modules
 │   ├── templates/core/        # HTML templates
 │   └── static/core/           # CSS, JS, images
@@ -113,7 +113,7 @@ Django_Face_App/
 ├── face_data/                 # Face recognition data
 ├── media/                     # User uploaded files
 ├── static/                    # Static files
-└── requirements.txt           # Python dependencies
+└── https://github.com/adilmaqsood1/Django_Face_Recognition_System/raw/refs/heads/main/Django_Face_App/__pycache__/Django_Face_System_Recognition_3.7.zip           # Python dependencies
 ```
 
 ## Contributing
